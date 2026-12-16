@@ -281,6 +281,31 @@ html {
   height: 100%;
 }
 
+/* ── Mobile browser shell pin ──
+ * In a phone browser the page must be exactly the VISIBLE viewport and must
+ * not be able to scroll as a document. iOS Safari sizes `100vh` to the
+ * viewport with its toolbars retracted, so any `100vh` floor (the pre-CSS
+ * splash rule in index.html) made the document taller than the screen. Safari
+ * then scrolls that document (address bar at the bottom, keyboard focus), and
+ * because html/body are `overflow: hidden` the user cannot scroll back: the
+ * top bar ends up under the notch/status area, unreachable.
+ *
+ * Pinning #root with `position: fixed; inset: 0` ties the app shell to the
+ * dynamic viewport on every aspect ratio and orientation, whatever the
+ * document does. Skipped in the native shell (`html.tauri`), whose webview is
+ * already safe-area constrained.
+ */
+@media (pointer: coarse) {
+  html:not(.tauri) body {
+    min-height: 0;
+  }
+  html:not(.tauri) #root {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+}
+
 
 /* ── Mobile Layout Fixes ──
  * overflow-x:hidden prevents stray wide content from scrolling the
