@@ -12,6 +12,11 @@ export CONDUWUIT_MAX_REQUEST_SIZE=20000000
 export CONDUWUIT_ALLOW_PUBLIC_ROOM_DIRECTORY_OVER_FEDERATION=false
 export CONDUWUIT_TRUSTED_SERVERS='["matrix.org"]'
 export CONDUWUIT_LOG="${CONDUWUIT_LOG:-info}"
+# The homeserver holds every empty /sync for at least this long (default
+# 5000 ms). The web client's first sync after a reload is `timeout=0` and the
+# chat view cannot open until it returns, so the default showed as a ~5 s
+# frozen screen after the splash. 0 = honour the client's timeout.
+export CONDUWUIT_CLIENT_SYNC_TIMEOUT_MIN="${CONDUWUIT_CLIENT_SYNC_TIMEOUT_MIN:-0}"
 # Read the PERSISTENT file the admin UI writes (TUWUNEL_CONFIG_PATH in the
 # concord-api service), not the copy rendered once at container start —
 # otherwise a federation allowlist change + `s6-svc -r conduwuit` would

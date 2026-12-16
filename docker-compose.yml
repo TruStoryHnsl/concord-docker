@@ -29,6 +29,9 @@ services:
       CONDUWUIT_ALLOW_PUBLIC_ROOM_DIRECTORY_OVER_FEDERATION: "false"
       CONDUWUIT_TRUSTED_SERVERS: '["matrix.org"]'
       CONDUWUIT_LOG: "info"
+      # Do not hold empty syncs: the client's startup sync is timeout=0 and the
+      # homeserver default (5000 ms minimum) froze the UI for ~5 s after load.
+      CONDUWUIT_CLIENT_SYNC_TIMEOUT_MIN: "0"
     healthcheck:
       disable: true
     networks:
