@@ -36,6 +36,10 @@ services:
       # Docker socket enables the user-initiated in-app update (pull + recreate).
       # Remove this line to disable in-app updates — the feature degrades to a
       # clear "socket not mounted" message and the instance is unaffected.
-      - /var/run/docker.sock:/var/run/docker.sock
+      # In-app self-update is OPT-IN. It needs the host Docker socket, which
+      # gives this (internet-facing) container root on the host. Leave it
+      # commented out unless you accept that; without it the admin "update"
+      # action reports that updates are unavailable and everything else works.
+      # - /var/run/docker.sock:/var/run/docker.sock
 volumes:
   concord-data:
