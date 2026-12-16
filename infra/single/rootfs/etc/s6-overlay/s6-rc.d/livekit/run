@@ -1,0 +1,23 @@
+#!/command/with-contenv sh
+exec 2>&1
+. /usr/local/bin/concord-load-secrets
+if [ -z "${LIVEKIT_API_KEY:-}" ] || [ -z "${LIVEKIT_API_SECRET:-}" ]; then
+  echo "[livekit] LIVEKIT_API_KEY/SECRET unset (01-init generates them) — refusing to start" >&2
+  exit 1
+fi
+export LIVEKIT_KEYS="${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+SRC=/run/concord-config/livekit.yaml
+RUN=/run/concord-config/livekit.runtime.yaml
+if [ -n "${LIVEKIT_RTC_NODE_IP:-}" ]; then
+  case "$LIVEKIT_RTC_NODE_IP" in
+    *[!0-9.:a-fA-F]*)
+      echo "[livekit] invalid LIVEKIT_RTC_NODE_IP: $LIVEKIT_RTC_NODE_IP" >&2; exit 1 ;;
+  esac
+  sed -e 's/^\(\s*\)use_external_ip:\s*true\s*$/\1use_external_ip: false/' \
+      -e "s|^\(rtc:\s*\)$|\1\n  node_ip: ${LIVEKIT_RTC_NODE_IP}|" \
+      "$SRC" > "$RUN"
+else
+  cp "$SRC" "$RUN"
+fi
+echo "[livekit] starting SFU (signaling :7880, udp 50000-50100)"
+exec /usr/local/bin/livekit-server --config "$RUN"

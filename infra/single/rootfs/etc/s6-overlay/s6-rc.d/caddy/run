@@ -1,0 +1,26 @@
+#!/command/with-contenv sh
+exec 2>&1
+# Caddy listener ports are mode-dependent:
+#   * direct (default)            -> Caddy owns :443 (and :80 for redirect/ACME)
+#   * CONCORD_PUBLIC_INGRESS=1    -> sslh owns :443 and SNI-muxes web->Caddy /
+#                                    turn->coturn, so Caddy steps aside to :8443
+# These feed the {$CADDY_HTTP_PORT}/{$CADDY_HTTPS_PORT} placeholders in the
+# rendered Caddyfile global block. Operator env still wins.
+case "${CONCORD_PUBLIC_INGRESS:-0}" in
+  1|true|yes|on) export CADDY_HTTPS_PORT="${CADDY_HTTPS_PORT:-8443}" ;;
+  *)             export CADDY_HTTPS_PORT="${CADDY_HTTPS_PORT:-443}" ;;
+esac
+export CADDY_HTTP_PORT="${CADDY_HTTP_PORT:-80}"
+# Default the site to the HOSTNAME (not a bare :port) so Caddy serves HTTPS for
+# it on CADDY_HTTPS_PORT regardless of whether that port is 443 or 8443. A
+# port-only address on a non-standard port (e.g. :8443) makes Caddy serve plain
+# HTTP, which silently breaks sslh's TLS passthrough in ingress mode.
+export SITE_ADDRESS="${SITE_ADDRESS:-${CONCORD_DOMAIN:-:443}}"
+export CONDUWUIT_SERVER_NAME="${CONDUWUIT_SERVER_NAME:-$CONCORD_DOMAIN}"
+export MATRIX_BASE_URL="${PUBLIC_BASE_URL:-https://${CONDUWUIT_SERVER_NAME}}"
+export TLS_MODE="${TLS_MODE:-letsencrypt_http01}"
+export ACME_EMAIL="${ACME_EMAIL:-internal@example.invalid}"
+export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-}"
+export XDG_DATA_HOME=/data/caddy
+echo "[caddy] starting site=${SITE_ADDRESS} https_port=${CADDY_HTTPS_PORT} http_port=${CADDY_HTTP_PORT} (tls_mode=${TLS_MODE}, ingress=${CONCORD_PUBLIC_INGRESS:-0})"
+exec /usr/local/bin/caddy run --config /run/concord-config/Caddyfile --adapter caddyfile

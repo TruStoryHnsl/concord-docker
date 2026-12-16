@@ -1,0 +1,17 @@
+#!/command/with-contenv sh
+exec 2>&1
+. /usr/local/bin/concord-load-secrets
+export CONDUWUIT_DATABASE_PATH=/data/conduwuit
+export CONDUWUIT_PORT="${CONDUWUIT_PORT:-6167}"
+export CONDUWUIT_ADDRESS=127.0.0.1
+export CONDUWUIT_SERVER_NAME="${CONDUWUIT_SERVER_NAME:-$CONCORD_DOMAIN}"
+export CONDUWUIT_ALLOW_REGISTRATION="${CONDUWUIT_ALLOW_REGISTRATION:-true}"
+export CONDUWUIT_REGISTRATION_TOKEN="${CONDUWUIT_REGISTRATION_TOKEN:-}"
+export CONDUWUIT_ALLOW_PRESENCE=true
+export CONDUWUIT_MAX_REQUEST_SIZE=20000000
+export CONDUWUIT_ALLOW_PUBLIC_ROOM_DIRECTORY_OVER_FEDERATION=false
+export CONDUWUIT_TRUSTED_SERVERS='["matrix.org"]'
+export CONDUWUIT_LOG="${CONDUWUIT_LOG:-info}"
+export TUWUNEL_CONFIG=/run/concord-config/tuwunel.toml
+echo "[conduwuit] starting on 127.0.0.1:${CONDUWUIT_PORT}"
+exec /usr/local/bin/tuwunel
