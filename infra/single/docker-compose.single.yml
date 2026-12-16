@@ -1,0 +1,45 @@
+# Single-container Concord. Convenience wrapper around `docker run`.
+# Pull the published image; no build step.
+#
+# This file is ALSO the canonical spec the in-app updater drives: an admin
+# clicking Settings → About → "Update now" triggers a detached helper that runs
+# `docker compose -f <this file> pull && up -d` from CONCORD_COMPOSE_DIR. Keep
+# the deployed copy at $CONCORD_COMPOSE_DIR/docker-compose.yml so the helper
+# finds it.
+#
+# `name:` pins the Compose project regardless of the working directory. The
+# in-app updater runs compose from a bind-mounted path (/work), which would
+# otherwise derive a different project name and fail to recreate the existing
+# container ("name already in use"). Keep it fixed.
+name: concord
+services:
+  concord:
+    image: ${CONCORD_IMAGE_REF:-concord-single:local}
+    # Build from this checkout:
+    #   docker compose -f infra/single/docker-compose.single.yml build
+    build:
+      context: ../..
+      dockerfile: infra/single/Dockerfile
+      args:
+        CONCORD_VERSION: ${CONCORD_VERSION:-dev}
+    container_name: concord
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env.single
+    environment:
+      # Lets concord-api report current vs available and drive the swap.
+      CONCORD_IMAGE_REF: ${CONCORD_IMAGE_REF:-concord-single:local}
+      CONCORD_COMPOSE_DIR: ${CONCORD_COMPOSE_DIR:-/docker/stacks/concord-single}
+      CONCORD_CONTAINER_NAME: concord
+    volumes:
+      - concord-data:/data
+      # Docker socket enables the user-initiated in-app update (pull + recreate).
+      # Remove this line to disable in-app updates — the feature degrades to a
+      # clear "socket not mounted" message and the instance is unaffected.
+      # In-app self-update is OPT-IN. It needs the host Docker socket, which
+      # gives this (internet-facing) container root on the host. Leave it
+      # commented out unless you accept that; without it the admin "update"
+      # action reports that updates are unavailable and everything else works.
+      # - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  concord-data:

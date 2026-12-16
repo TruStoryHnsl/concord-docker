@@ -1,0 +1,11 @@
+#!/command/with-contenv sh
+exec 2>&1
+case "${CONCORD_PUBLIC_INGRESS:-0}" in
+  1|true|yes|on) ;;
+  *) echo "[sslh] CONCORD_PUBLIC_INGRESS not set — sslh disabled"; exec sleep infinity ;;
+esac
+ulimit -n 65536 || true
+echo "[sslh] starting SNI mux on :443"
+# Debian's sslh (1.20) requires the -F<file> form ATTACHED (no space);
+# `-F <file>` is parsed as an empty arg and falls back to /etc/sslh.cfg.
+exec sslh-select -F/run/concord-config/sslh.conf

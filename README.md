@@ -43,6 +43,22 @@ between them.
 Native app source, private planning files, and development-only automation are
 intentionally not part of this edition.
 
+## Single-container deployment
+
+The whole stack also builds as **one container** (s6-overlay supervises the
+homeserver, API, LiveKit, coturn and Caddy inside it). This is the recommended
+way to run a small instance:
+
+```bash
+docker build -f infra/single/Dockerfile -t concord-single:local .
+cp infra/single/.env.single.example infra/single/.env.single   # set CONCORD_DOMAIN
+docker compose -f infra/single/docker-compose.single.yml up -d
+```
+
+Details: [`docs/deployment/single-image.md`](./docs/deployment/single-image.md).
+The multi-service `docker-compose.yml` below remains for operators who want to
+scale services independently.
+
 ## Requirements
 
 - Docker Engine with the Compose v2 plugin (`docker compose`), or Podman with

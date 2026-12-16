@@ -1,0 +1,15 @@
+#!/command/with-contenv sh
+exec 2>&1
+. /usr/local/bin/concord-load-secrets
+[ -n "${TURN_SECRET:-}" ] || { echo "TURN_SECRET required" >&2; exit 1; }
+set -- --static-auth-secret="${TURN_SECRET}" --realm="${TURN_DOMAIN:-$CONCORD_DOMAIN}"
+[ -n "${TURN_EXTERNAL_IP:-}" ] && set -- "$@" "--external-ip=${TURN_EXTERNAL_IP}"
+if [ "${TURN_TLS_ENABLED:-false}" = "true" ]; then
+  set -- "$@" "--tls-listening-port=${TURN_TLS_PORT:-5349}" \
+    "--cert=${TURN_TLS_CERT_FILE:-/data/caddy/turn-fullchain.pem}" \
+    "--pkey=${TURN_TLS_KEY_FILE:-/data/caddy/turn-privkey.pem}"
+else
+  set -- "$@" --no-tls --no-dtls
+fi
+echo "[coturn] starting TURN relay (3478, relay 49152-49252)"
+exec turnserver -c /run/concord-config/turnserver.conf "$@"
